@@ -31,6 +31,19 @@ def detail(app_id):
     related = db.get_all_apps(category=item["category"])[:4]
     return render_template("detail.html", app=item, related=related)
 
+@app.route("/icon/<path:file_id>")
+def serve_icon(file_id):
+    file_info = requests.get(f"https://telegram.org{BOT_TOKEN}/getFile?file_id={file_id}").json()
+    if not file_info.get("ok"):
+        abort(404)
+    file_path = file_info["result"]["file_path"]
+    tg_url = f"https://telegram.org{BOT_TOKEN}/{file_path}"
+    req = requests.get(tg_url, stream=True)
+    return Response(
+        stream_with_context(req.iter_content(chunk_size=8192)),
+        content_type=req.headers.get("content-type", "image/jpeg")
+    )
+
 @app.route("/download/<int:app_id>")
 def download_file(app_id):
     item = db.get_app(app_id)
@@ -41,12 +54,12 @@ def download_file(app_id):
     if item["file_type"] == "external":
         return redirect(item["file_source"])
 
-    file_info = requests.get(f"https://api.telegram.org/bot{BOT_TOKEN}/getFile?file_id={item['file_source']}").json()
+    file_info = requests.get(f"https://telegram.org{BOT_TOKEN}/getFile?file_id={item['file_source']}").json()
     if not file_info.get("ok"):
         return "File unavailable on storage server.", 404
 
     file_path = file_info["result"]["file_path"]
-    tg_url = f"https://api.telegram.org/file/bot{BOT_TOKEN}/{file_path}"
+    tg_url = f"https://telegram.org{BOT_TOKEN}/{file_path}"
     ext = "exe" if item["platform"] == "Windows" else "apk"
     safe_name = "".join(c if c.isalnum() or c in "._- " else "_" for c in item["name"])
     filename = f"{safe_name}_{item['version']}.{ext}"
