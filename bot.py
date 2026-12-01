@@ -71,7 +71,15 @@ def edit_start(message):
     user_states[message.from_user.id] = {"step": "edit_id"}
     bot.send_message(message.chat.id, f"✏️ Reply with the **App ID** to edit:\n\n{listing}", parse_mode="Markdown")
 
-@bot.message_handler(content_types=["document", "text"])
+def extract_icon(message):
+    if message.content_type == "photo":
+        return f"/icon/{message.photo[-1].file_id}"
+    if message.text:
+        txt = message.text.strip()
+        return "" if txt.lower() == "skip" else txt
+    return ""
+
+@bot.message_handler(content_types=["document", "photo", "text"])
 def handle_flow(message):
     if not is_admin(message): return
     uid = message.from_user.id
@@ -99,21 +107,27 @@ def handle_flow(message):
                 return
             state["app_id"] = int(message.text)
             state["step"] = "edit_field"
-            bot.send_message(message.chat.id, "Which field do you want to edit?\nReply with one of: `name`, `version`, `category`, `platform`, `size`, `description`, `icon_url`, `file_source`", parse_mode="Markdown")
+            bot.send_message(message.chat.id, "Which field do you want to edit?\nSend one of: `name`, `version`, `category`, `platform`, `size`, `description`, `icon_url`, `file_source`", parse_mode="Markdown")
         return
 
     if step == "edit_field":
+        if not message.text:
+            return
         field = message.text.strip().lower()
         if field not in {"name", "version", "category", "platform", "size", "description", "icon_url", "file_source"}:
             bot.send_message(message.chat.id, "Invalid field. Try again.")
             return
         state["field"] = field
         state["step"] = "edit_value"
-        bot.send_message(message.chat.id, f"Send the new value for **{field}**:", parse_mode="Markdown")
+        if field == "icon_url":
+            bot.send_message(message.chat.id, "📸 **Send the new Icon Photo directly here** (or paste an image URL):", parse_mode="Markdown")
+        else:
+            bot.send_message(message.chat.id, f"Send the new value for **{field}**:", parse_mode="Markdown")
         return
 
     if step == "edit_value":
-        db.update_app_field(state["app_id"], state["field"], message.text.strip())
+        new_val = extract_icon(message) if state["field"] == "icon_url" else (message.text.strip() if message.text else "")
+        db.update_app_field(state["app_id"], state["field"], new_val)
         user_states.pop(uid, None)
         bot.send_message(message.chat.id, "✅ App updated live on the website!", reply_markup=main_menu())
         return
@@ -129,7 +143,7 @@ def handle_flow(message):
                 "file_source": doc.file_id,
                 "size": size_mb,
                 "platform": "Windows" if ext == "EXE" else "Android",
-                "name": os.path.splitext(doc.file_name)[0],
+                "name": os.path.splitext(doc.file_name),
                 "step": "name"
             })
             bot.send_message(message.chat.id, f"✅ File received ({size_mb}).\n**Step 2/7:** Send the **App Name** (or send `.` to keep `{state['name']}`):", parse_mode="Markdown")
@@ -147,7 +161,7 @@ def handle_flow(message):
         return
 
     if step in ("name", "name_link"):
-        if message.text.strip() != ".":
+        if message.text and message.text.strip() != ".":
             state["name"] = message.text.strip()
         state["step"] = "version"
         bot.send_message(message.chat.id, "**Step 3/7:** Send the **Version** (e.g., `v2.4.1 Mod` or `v1.0`):", parse_mode="Markdown")
@@ -178,11 +192,11 @@ def handle_flow(message):
     if step == "description":
         state["description"] = message.text.strip()
         state["step"] = "icon"
-        bot.send_message(message.chat.id, "**Step 7/7:** Send an **Icon Image URL** (or send `skip` for default icon):", parse_mode="Markdown")
+        bot.send_message(message.chat.id, "📸 **Step 7/7:** Send the **App Logo Photo directly here** (or paste an image URL, or send `skip`):", parse_mode="Markdown")
         return
 
     if step == "icon":
-        icon = "" if message.text.strip().lower() == "skip" else message.text.strip()
+        icon = extract_icon(message)
         db.add_app(
             name=state["name"],
             version=state["version"],
