@@ -80,6 +80,7 @@ def handle_flow(message):
 
     step = state["step"]
 
+    # DELETE FLOW
     if step == "delete_id":
         if message.text and message.text.isdigit():
             db.delete_app(int(message.text))
@@ -89,6 +90,7 @@ def handle_flow(message):
             bot.send_message(message.chat.id, "Please enter a valid numeric ID.")
         return
 
+    # EDIT FLOW
     if step == "edit_id":
         if message.text and message.text.isdigit():
             app_obj = db.get_app(int(message.text))
@@ -116,6 +118,7 @@ def handle_flow(message):
         bot.send_message(message.chat.id, "✅ App updated live on the website!", reply_markup=main_menu())
         return
 
+    # UPLOAD FLOW
     if step == "file":
         if message.content_type == "document":
             doc = message.document
