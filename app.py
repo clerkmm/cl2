@@ -102,5 +102,15 @@ def set_webhook():
     bot.set_webhook(url=webhook_url)
     return f"Webhook connected to {webhook_url}"
 
+# ... your existing routes (like @app.route('/')) ...
+
+@app.route('/googlef0c96967f9f685be.html')
+def google_verification():
+    return 'google-site-verification: googlef0c96967f9f685be.html'
+
+# Keep this at the very bottom:
+if __name__ == '__main__':
+    app.run(...)
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
