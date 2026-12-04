@@ -14,8 +14,12 @@ def is_admin(message):
 
 def main_menu():
     markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
-    markup.row("📤 Upload App (File / Link)", "📊 Site Stats")
-    markup.row("✏️ Edit App", "🗑️ Delete App")
+    btn_upload = types.KeyboardButton("📤 Upload App (File / Link)", style="success")
+    btn_stats = types.KeyboardButton("📊 Site Stats", style="primary")
+    btn_edit = types.KeyboardButton("✏️ Edit App", style="success")
+    btn_delete = types.KeyboardButton("🗑️ Delete App", style="primary")
+    markup.row(btn_upload, btn_stats)
+    markup.row(btn_edit, btn_delete)
     return markup
 
 @bot.message_handler(commands=["start", "admin"])
