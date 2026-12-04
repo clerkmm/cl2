@@ -14,12 +14,14 @@ def is_admin(message):
 
 def main_menu():
     markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
-    btn_upload = types.KeyboardButton("📤 Upload App (File / Link)", style="success")
-    btn_stats = types.KeyboardButton("📊 Site Stats", style="primary")
-    btn_edit = types.KeyboardButton("✏️ Edit App", style="success")
-    btn_delete = types.KeyboardButton("🗑️ Delete App", style="primary")
-    markup.row(btn_upload, btn_stats)
-    markup.row(btn_edit, btn_delete)
+    markup.row(
+        types.KeyboardButton("📤 Upload App (File / Link)", style="success"),  # Green
+        types.KeyboardButton("📊 Site Stats", style="primary")                 # Blue
+    )
+    markup.row(
+        types.KeyboardButton("✏️ Edit App", style="primary"),                  # Blue
+        types.KeyboardButton("🗑️ Delete App", style="danger")                  # Red
+    )
     return markup
 
 @bot.message_handler(commands=["start", "admin"])
@@ -147,7 +149,7 @@ def handle_flow(message):
                 "file_source": doc.file_id,
                 "size": size_mb,
                 "platform": "Windows" if ext == "EXE" else "Android",
-                "name": os.path.splitext(doc.file_name),
+                "name": os.path.splitext(doc.file_name)[0],
                 "step": "name"
             })
             bot.send_message(message.chat.id, f"✅ File received ({size_mb}).\n**Step 2/7:** Send the **App Name** (or send `.` to keep `{state['name']}`):", parse_mode="Markdown")
